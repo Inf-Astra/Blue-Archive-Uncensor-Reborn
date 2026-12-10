@@ -13,10 +13,13 @@
 
 **TableBundles:**
 
-本项目以一个手动修改过的旧 ExcelDB 为基础，对新的 ExcelDB.db 进行 SQL UPDATE 来实现文本的自动修改。
+本项目不再维护“手工改过的旧库 + SQL UPDATE”，而是每次从官方 CDN 取最新的 `ExcelDB.db`，
+用 `scripts/exceldb_tool.py` 解包成 JSON，按 `scripts/localize_replace.py` 里的规则（源自 `rule.txt`）
+替换文本，再重打包回 SQLite，最后回读校验。规则即文档，改文案只需改规则表。
 
-- 各类剧情、对话文本（位于 `ScenarioScriptDBSchema` 和`CharacterDialogDBSchema`）
-- 各类 UI 文本（桃信 -> MomoTalk, 等级 -> Lv. 等 UI 文本，位于 `LocalizeDBSchema` 和 `LocalizeEtcSchema`）
+- 各类剧情、对话文本（`ScenarioScriptExcel`、`CharacterDialog*Excel`）
+- 各类 UI 文本（桃信 -> MomoTalk、等级 -> Lv.、成员 -> 学员、学院名补全等，
+  位于 `LocalizeExcel` / `LocalizeEtcExcel` / `LocalizeSkillExcel` / `LocalizeCharProfileExcel` 等）
 
 
 ## 二、本地运行
@@ -55,8 +58,17 @@ python scripts/replace_texture.py --bundle some.bundle --replacement assets/repl
 python scripts/replace_texture.py --bundle-dir work/downloads/bundles \
     --replacement assets/replacement --output-dir out/AssetBundles
 
-# 手动修改 ExcelDB
-python scripts/update_exceldb.py --old ExcelDB_old.db --new ExcelDB_new.db --out ExcelDB_patched.db
+# 查看全部替换规则
+python scripts/localize_replace.py --list-rules
+
+# 只在现有 JSON 上试跑（不写文件），并输出前后对照
+python scripts/localize_replace.py --dry-run --report out/replace.md
+
+# 手动走一遍 ExcelDB 流程：解包 -> 改文本 -> 重打包 -> 校验
+python scripts/exceldb_tool.py unpack --db ExcelDB_official.db --out work/ExcelDB_unpacked --overwrite
+python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked --report out/replace.md
+python scripts/exceldb_tool.py pack   --db ExcelDB_patched.db --json-dir work/ExcelDB_unpacked --mode patch --no-backup
+python scripts/exceldb_tool.py verify --db ExcelDB_patched.db --json-dir work/ExcelDB_unpacked
 ```
 
 ## 三、替换方法

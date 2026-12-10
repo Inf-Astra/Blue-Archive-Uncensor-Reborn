@@ -203,9 +203,8 @@ def load_previous_modified(
 ) -> Tuple[Dict[str, Dict[str, Any]], str]:
     """加载“上一版修改清单”，用于对比/统计（补丁目标不再依赖它，见 run()）。
 
-    优先级：仓库里的 ``bundleDownloadInfo_Modified.json`` > 镜像站。
-    仓库里那份就是本项目上一次发布出去的状态，比镜像站可靠得多；
-    镜像站的同名 catalog 有时只是官方清单的副本，用它当基线会把已有补丁“弄丢”。
+    只认仓库里的 ``bundleDownloadInfo_Modified.json``：它就是本项目上一次发布出去的状态。
+    没有时按官方清单与 ``assets/`` 目录重新生成全部补丁。
     """
     old_resource_version = (old_versions.get("ResourceVersion") or "").strip()
     state = _read_manifest_state(cfg)
@@ -226,17 +225,7 @@ def load_previous_modified(
             C.log(f"[基线] 使用仓库清单 {cfg.modified_manifest.name} ({len(index)} 个文件, 对应 {state_version})")
         return index, "仓库 manifest/bundleDownloadInfo_Modified.json"
 
-    # 仓库里没有才去镜像站取（例如首次迁移）
-    if old_resource_version:
-        url = cfg.mirror_catalog_template.format(version=old_resource_version)
-        cache = cfg.downloads_dir / f"mirror_bundleDownloadInfo_{old_resource_version}.json"
-        try:
-            _, index = fetch_manifest(url, cache, f"上一版修改清单 {old_resource_version}")
-            C.warn(f"仓库没有 Modified 清单，改用镜像站 {old_resource_version} 的清单作为参考")
-            return index, f"镜像({old_resource_version})"
-        except Exception as exc:  # noqa: BLE001 - 拿不到就算了
-            C.warn(f"无法获取上一版修改清单: {exc}")
-
+    # 仓库里没有 Modified 清单时，只能按官方清单 + assets/ 重新生成
     C.warn("没有上一版修改清单，本次按官方清单与 assets/ 目录重新生成全部补丁")
     return {}, ""
 

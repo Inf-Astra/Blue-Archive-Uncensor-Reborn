@@ -27,20 +27,15 @@ from urllib3.util.retry import Retry
 ROOT = Path(__file__).resolve().parent.parent
 
 OFFICIAL_BASE = "https://static.bluearchive-cn.com/prodm39"
-MIRROR_BASE = "https://mx.infastra.de5.net/prodm39"
 
 #: 官方 AssetBundle 文件下载地址（``{name}`` 为 bundleDownloadInfo 里的 Name）
 ASSET_BUNDLE_BASE = OFFICIAL_BASE + "/AssetBundles/Android"
 #: 官方资源清单
 CATALOG_TEMPLATE = OFFICIAL_BASE + "/AssetBundles/Catalog/{version}/Android/bundleDownloadInfo.json"
-#: 镜像站上的“修改后清单”（本仓库发布出去的那一份），用于在缺少仓库清单时找回上一版补丁
-MIRROR_CATALOG_TEMPLATE = MIRROR_BASE + "/AssetBundles/Catalog/{version}/Android/bundleDownloadInfo.json"
 #: 官方 TableManifest（注意官方没有 .json 后缀）
 TABLE_MANIFEST_TEMPLATE = OFFICIAL_BASE + "/Manifest/TableBundles/{version}/TableManifest"
 #: 官方 TableBundles 池，路径 = md5(文件) 前两位 / md5
 TABLE_POOL_TEMPLATE = OFFICIAL_BASE + "/pool/TableBundles/{prefix}/{crc}"
-#: 固定的旧版（已修改）ExcelDB，update_exceldb.py 的还原来源
-OLD_EXCELDB_URL = MIRROR_BASE + "/pool/TableBundles/51/517bb1fb1aa4d980ab87644ec10ecb2a"
 
 #: 版本号接口
 STATE_API = "https://gs-api.bluearchive-cn.com/api/state"
@@ -116,10 +111,8 @@ class Config:
     table_bundle_id: str = TABLE_BUNDLE_ID
     asset_bundle_base: str = ASSET_BUNDLE_BASE
     catalog_template: str = CATALOG_TEMPLATE
-    mirror_catalog_template: str = MIRROR_CATALOG_TEMPLATE
     table_manifest_template: str = TABLE_MANIFEST_TEMPLATE
     table_pool_template: str = TABLE_POOL_TEMPLATE
-    old_exceldb_url: str = OLD_EXCELDB_URL
 
     @classmethod
     def create(
@@ -186,6 +179,25 @@ class Config:
     @property
     def out_bundles(self) -> Path:
         return self.out_dir / "AssetBundles"
+
+    @property
+    def scripts_dir(self) -> Path:
+        return self.root / "scripts"
+
+    @property
+    def exceldb_tool(self) -> Path:
+        """ExcelDB 解包 / 重打包工具（脚本内相对路径，打包时调用它，不 import）。"""
+        return self.scripts_dir / "exceldb_tool.py"
+
+    @property
+    def dump_cs(self) -> Path:
+        """exceldb_tool 解析表结构用的 dump.cs。"""
+        return self.scripts_dir / "dump.cs"
+
+    @property
+    def unpacked_dir(self) -> Path:
+        """ExcelDB 解包出来的 JSON 目录（每表一个 *Excel.json）。"""
+        return self.work_dir / "ExcelDB_unpacked"
 
     @property
     def out_tables(self) -> Path:

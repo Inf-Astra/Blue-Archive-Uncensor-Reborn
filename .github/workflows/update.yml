@@ -34,7 +34,8 @@ jobs:
   update:
     name: Check & Release
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # TableBundles 现在要 解包 160MB 的 ExcelDB → 改 JSON → 重打包 → 回读校验，留足时间
+    timeout-minutes: 240
 
     steps:
       - name: Checkout
@@ -48,6 +49,14 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements.txt
+
+      # 纯标准库，先跑一遍：规则表写错 / 依赖文件缺失能在几分钟内暴露，而不是等整个构建
+      - name: Validate text rules
+        run: |
+          set -euo pipefail
+          test -f scripts/dump.cs || { echo "::error::缺少 scripts/dump.cs（exceldb_tool 解析表结构需要）"; exit 1; }
+          python scripts/localize_replace.py --list-rules > /dev/null
+          echo "规则数量: $(python scripts/localize_replace.py --list-rules | tail -n +2 | wc -l)"
 
       # 版本没变时只装 requests，省去 UnityPy 等重依赖的安装时间
       - name: Check version
@@ -138,5 +147,7 @@ jobs:
           path: |
             dist/release-notes.md
             work/report/*.json
+            work/report/*.md
+            work/report/*.log
           if-no-files-found: ignore
           retention-days: 7

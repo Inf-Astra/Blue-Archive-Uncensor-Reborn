@@ -39,11 +39,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--force", action="store_true", help="版本一致时也强制更新")
     parser.add_argument("--skip-table", action="store_true", help="跳过 TableBundles 阶段")
-    parser.add_argument(
-        "--no-analyze",
-        action="store_true",
-        help="ExcelDB 还原后不执行 ANALYZE（默认执行，与历史发布保持一致的库大小）",
-    )
     parser.add_argument("--all-diffs", action="store_true", help="下载全部差异 bundle（默认只下载补丁相关文件）")
     parser.add_argument("--no-verify", action="store_true", help="跳过 bundle 输出校验")
     parser.add_argument("--baseline-manifest", type=Path, help="手动指定旧官方清单文件")
@@ -128,7 +123,7 @@ def run(args: argparse.Namespace) -> int:
         C.warn("已指定 --skip-table，跳过 TableBundles 阶段")
     else:
         with C.group("② TableBundles"):
-            table = table_update.run(cfg, versions, analyze=not args.no_analyze)
+            table = table_update.run(cfg, versions)
 
     with C.group("③ 回写清单"):
         manifests = release.patch_manifests(cfg, versions, assets, table, old_versions=old_versions)
