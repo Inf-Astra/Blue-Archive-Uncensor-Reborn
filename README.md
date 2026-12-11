@@ -13,9 +13,8 @@
 
 **TableBundles:**
 
-本项目不再维护“手工改过的旧库 + SQL UPDATE”，而是每次从官方 CDN 取最新的 `ExcelDB.db`，
-用 `scripts/exceldb_tool.py` 解包成 JSON，按 `scripts/localize_replace.py` 里的规则（源自 `rule.txt`）
-替换文本，再重打包回 SQLite，最后回读校验。规则即文档，改文案只需改规则表。
+本项目从官方 CDN 取最新的 `ExcelDB.db`，
+按规则替换文本，再重打包，并回读校验。
 
 - 各类剧情、对话文本（`ScenarioScriptExcel`、`CharacterDialog*Excel`）
 - 各类 UI 文本（桃信 -> MomoTalk、等级 -> Lv.、成员 -> 学员、学院名补全等，
@@ -65,22 +64,22 @@ python scripts/localize_replace.py --list-rules
 python scripts/localize_replace.py --dry-run --report out/replace.md
 
 # 手动走一遍 ExcelDB 流程：解包 -> 改文本 -> 重打包 -> 校验
-python scripts/exceldb_tool.py unpack --db ExcelDB_official.db --out work/ExcelDB_unpacked --overwrite
+python scripts/exceldb_tool.py unpack --db path/to/ExcelDB.db --out work/ExcelDB_unpacked --overwrite
 python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked --report out/replace.md
-python scripts/exceldb_tool.py pack   --db ExcelDB_patched.db --json-dir work/ExcelDB_unpacked --mode patch --no-backup
-python scripts/exceldb_tool.py verify --db ExcelDB_patched.db --json-dir work/ExcelDB_unpacked
+python scripts/exceldb_tool.py pack   --db path/to/ExcelDB.db --json-dir work/ExcelDB_unpacked --mode patch [--no-backup]
+python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --json-dir work/ExcelDB_unpacked
 ```
 
 ## 三、替换方法
 > [!TIP]
-> 本仓库的 Release 仅适用于 Android 平台。不同平台的游戏资源不尽相同，建议谨慎在其它平台使用。
+> 本仓库的 Release 仅适用于 Android 平台。不同平台的游戏资源不尽相同，未必通用。
 > 
-> 在替换资源前，请先确保您可以正常读写`/storage/emulated/0/Android/data/`。
+> 在替换资源前，请先确保您可以正常访问`/storage/emulated/0/Android/data/`。
 > 如果无法读写，建议使用 ADB 或无线调试（Android 11+）授予文件管理器权限。
 
-* 定位到`/storage/emulated/0/Android/data/com.RoamingStar.BlueArchive[.bilibili]/files`。正常情况下，这里应当存在 AssetBundles 和 TableBundles 等目录。如果是空白的，说明您的设备未能正常读写`/storage/emulated/0/Android/data/`。
+* 定位到`/storage/emulated/0/Android/data/com.RoamingStar.BlueArchive[.bilibili]/files`。正常情况下，这里应当存在 AssetBundles 和 TableBundles 等目录。如果是空白的，说明您的设备未能正常访问`/storage/emulated/0/Android/data/`。
 * 打开从 Release 下载的 .zip 文件，将其中的 AssetBundles 和 TableBundles 目录解压到`files`目录中，覆盖游戏资源。
-* 如果覆盖文件后无法进入游戏，您可以尝试只替换 `AssetBundles`，或者覆盖 Release 中的恢复包。
+* 如果覆盖文件后无法进入游戏，您可以尝试在覆盖恢复包后只替换 `AssetBundles` 。
 
 ## 四、使用须知
 

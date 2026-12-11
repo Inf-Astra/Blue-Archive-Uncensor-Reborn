@@ -23,7 +23,7 @@ LocalizeSkillExcel            必杀技能
 CharacterDialogExcel / CharacterDialogEventExcel / CharacterDialogSubtitleExcel
                               桃信、桃桃朋友、先生(CharacterId 白名单)
 AcademyMessangerExcel         桃信、桃桃朋友、地下市场、先生(CharacterId 白名单)
-LocalizeCharProfileExcel      第N年 -> N年级（N=1..3）
+LocalizeCharProfileExcel      第N年 -> N年级
 ScenarioScriptExcel           桃信(前面不能是「小」)、桃桃朋友、地下市场，
                               以及按发言人（아스나/카린/아카네）判断的 先生 -> 主人
 
@@ -117,9 +117,9 @@ LEVEL_EXTRA_KEYS = K({
     811393088, 3331637074, 4107418006, 1517757557, 2580347134, 2337505291,
     2733632040, 3743583277, 1135425457, 138558751, 1910077527, 419177587,
     3772582990, 2415005115, 1896192126, 1007123337, 189349535, 2293460914,
-    4263931589, 3796678481, 1372884507, 2980494512, 868929312,
+    4263931589, 3796678481, 1372884507, 868929312,
 })
-# ---- 等级：rule 覆盖但用户明确不改的 8 个 Key（只用于断言）
+# ---- 等级：rule 覆盖但不应修改的 Key
 LEVEL_SKIP_KEYS = K({
     1668263055, 295449313, 3435466316, 2874842353,
     3899570927, 1443633166, 1444743907, 3145573079,
@@ -137,6 +137,9 @@ ACADEMY_KEYS = K({
     404105934, 2978806820, 2206508743, 1843937705, 3997137133, 417290178,
     2224197674, 2877335168, 3736730534, 4226222338, 2940461121, 1563751060,
 })
+# ---- 剧情播放器的 “自动” 和 “菜单” 按钮（AUTO, MENU）
+SCENARIO_BUTTON_KEYS = K({1937866009, 3575702447})
+
 ACADEMY_REPLACEMENTS = [
     ("百鬼夜行", "百鬼夜行联合学院"),
     ("红冬", "红冬联邦学院"),
@@ -150,11 +153,12 @@ ACADEMY_REPLACEMENTS = [
     ("狂猎", "狂猎艺术学院"),
     ("海兰德", "海兰德铁道学院"),
 ]
-# ---- 成员 -> 学员：rule.txt 第 19-42 行的短语表
+# ---- 成员 -> 学员
 # 顺序有意义：长短语必须排在短短语之前（「好感度的成员」「我的成员」在「的成员」之前）
 MEMBER_PHRASES = [
     ("是否消耗招募点数兑换成员的神名文字？", "是否消耗招募点数兑换学员的神名文字？"),
     ("是否使用招募点数引进成员？", "是否使用招募点数引进学员？"),
+    ("成员加成效果", "学员加成效果"),
     ("好感度的成员", "好感度的学员"),
     ("成员的好感度", "学员的好感度"),
     ("阿拜多斯成员", "阿拜多斯学员"),
@@ -175,7 +179,21 @@ MEMBER_PHRASES = [
     ("成员名字", "学员名字"),
     ("招募成员", "招募学员"),
     ("成员信息", "学员信息"),
-    ("的成员", "的学员"),      # 保留「的」（用户确认；rule.txt 原文是「学员」）
+    ("突击成员", "突击学员"),
+    ("支援成员", "支援学员"),
+    ("成员等级", "学员等级"),
+    ("前排成员", "前排学员"),
+    ("中排成员", "中排学员"),
+    ("后排成员", "后排学员"),
+    ("所有成员", "所有学员"),
+    ("同名成员", "同名学员"),
+    ("掩蔽成员", "掩蔽学员"),
+    ("成员技能", "学员技能"),
+    ("我方成员", "我方学员"),
+    ("该成员", "该学员"),
+    ("★成员", "★学员"),
+    ("成员栏", "学员栏"),
+    ("的成员", "的学员"),
 ]
 
 RULES: List[Rule] = []
@@ -190,26 +208,30 @@ RULES += [
     Rule("L-MARKET", "LocalizeExcel", "literal", "地下市场 -> 黑市", old="地下市场", new="黑市"),
     Rule("L-BATTLE", "LocalizeExcel", "literal", "快速战斗 -> 扫荡", old="快速战斗", new="扫荡"),
     Rule("L-LEVEL-RULE", "LocalizeExcel", "regex",
-         "等级{n} -> Lv.{n}（9 Key；按用户指示放宽为 [0-9]）",
+         "等级{n} -> Lv.{n}",
          pattern=r"等级\{([0-9])\}", repl=r"Lv.{\1}", keys=LEVEL_RULE_KEYS),
     Rule("L-LEVEL-KEYS", "LocalizeExcel", "literal",
          "超出 rule 范围的 23 条：按 Key 定向 等级 -> Lv.",
          old="等级", new="Lv.", keys=LEVEL_EXTRA_KEYS),
-    Rule("L-LEVEL-FIX", "LocalizeExcel", "literal",
-         "修正 Key 2980494512 的空格：Lv. {2} -> Lv.{2}",
-         old="Lv. {2}", new="Lv.{2}", keys=K({2980494512})),
+    Rule("L-LEVEL-SPECIAL", "LocalizeExcel", "literal",
+         "Key 2980494512 等级后多余空格，单独处理",
+         old="等级 {2}", new="Lv.{2}", keys=K({2980494512})),
     Rule("L-RANK", "LocalizeExcel", "literal", "评级 -> RANK（3 个 Key）",
          old="评级", new="RANK ", keys=RANK_KEYS),
     Rule("L-MIN", "LocalizeExcel", "exact", "Kr 整值「最小值」-> MIN", old="最小值", new="MIN"),
     Rule("L-MAX", "LocalizeExcel", "exact", "Kr 整值「最大值」-> MAX", old="最大值", new="MAX"),
     Rule("L-MEMBER-VALUE", "LocalizeExcel", "exact", "Kr 整值「成员」-> 学员",
          old="成员", new="学员"),
+    Rule("L-AUTO", "LocalizeExcel", "exact", "Kr 整值「自动」-> AUTO", old="自动", new="AUTO", Keys=SCENARIO_BUTTON_KEYS),
+    Rule("L-MENU", "LocalizeExcel", "exact", "Kr 整值「菜单」-> MENU", old="菜单", new="MENU", Keys=SCENARIO_BUTTON_KEYS),
 ]
 for i, (old, new) in enumerate(MEMBER_PHRASES, start=1):
     RULES.append(Rule(f"L-MEMBER-{i:02d}", "LocalizeExcel", "literal",
                       f"成员短语：{old} -> {new}", old=old, new=new))
 RULES.append(Rule("L-EXSKILL", "LocalizeExcel", "literal", "必杀技能 -> EX技能",
                   old="必杀技能", new="EX技能"))
+RULES.append(Rule("L-EXSKILL-SHORT", "LocalizeExcel", "literal", "必杀 -> EX",
+                  old="必杀", new="EX"))
 for i, (old, new) in enumerate(ACADEMY_REPLACEMENTS, start=1):
     # 负向先行断言：已经是「歌赫娜学院」时不再补，保证幂等
     rest = new[len(old):]
