@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """把 ``assets/replacement/<bundle 名称前缀>/`` 下的贴图打进对应的 .bundle 文件。
 
 与旧脚本的区别：

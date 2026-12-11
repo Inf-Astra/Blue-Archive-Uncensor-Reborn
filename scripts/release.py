@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """发布阶段：回写仓库清单、打包 Release 附件、生成说明文档。"""
 
 from __future__ import annotations

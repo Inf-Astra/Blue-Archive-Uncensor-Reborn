@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """TableBundles 阶段：下载官方 ExcelDB → 解包成 JSON → 替换文本 → 重打包。
 
 流程（全部基于 ``scripts/exceldb_tool.py``，不再用 SQL UPDATE / 旧库回填）::

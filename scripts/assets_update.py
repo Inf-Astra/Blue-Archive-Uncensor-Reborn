@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """AssetBundle 阶段：比对清单 → 下载需要的 bundle → 打贴图补丁 / 套用 exclusions。
 
 需要处理的文件来自两处：

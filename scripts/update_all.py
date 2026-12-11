@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """一键更新：版本比对 → AssetBundles → TableBundles → 清单回写 → 打包 → Release 说明。
 
 GitHub Action 直接调用本脚本；本地调试也可以直接运行（会写到 work/ out/ dist/）。

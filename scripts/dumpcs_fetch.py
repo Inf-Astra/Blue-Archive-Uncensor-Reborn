@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: MIT
 """每次运行都用「官方 APK 里的 metadata」现做一份 ``exceldb_tool`` 需要的 dump.cs 子集。
 
 为什么不在仓库里存 dump.cs：那一份 49 MB，而且会随游戏版本漂移。改成流水线里现生成：

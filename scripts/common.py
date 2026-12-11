@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """公共工具：配置、HTTP 下载（带校验/重试）、清单索引、GitHub Actions 输出。
 
 所有脚本都通过 ``import common`` 使用本模块。

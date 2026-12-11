@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: MIT
 """
 ExcelDB.db 解包 / 回写工具（适用于 CN 服务器的明文 FlatBuffers 表）。
 

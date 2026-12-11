@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: MIT
 """按 rule.txt 执行 ``scripts/ExcelDB_unpacked/*.json`` 的文本替换（第二版：覆盖全部规则）。
 
 设计要点

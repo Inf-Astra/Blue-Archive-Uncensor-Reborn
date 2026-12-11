@@ -1,14 +1,17 @@
 # -*- coding: utf-8 -*-
-"""国服 `global-metadata.dat` 的获取、解密与解析。
+# SPDX-License-Identifier: MIT
+"""国服 ``global-metadata.dat`` 的获取与格式解析。
 
-三件事：
-1. ``fetch_*``：从官方 APK 里用 HTTP Range 只取 ``global-metadata.dat``（约 15 MiB，不用下 2 GB）；
-2. ``restore``：国服 metadata 被"加壳"（magic ``94 43 72 12``），按 cn_metadata_exporter 的
-   算法解出来（头部 XOR 0x66、[0x1000,0x5000) 分块 AES-128-CBC、尾部按 64 KiB 块 XOR）；
-3. ``Metadata.load``：解析**自定义布局**（头 0x18..0xB8，21 个 (offset,size)），
-   暴露 typeDefinitions / fields / methods / parameters / properties / 枚举默认值。
+两件事：
 
-被 ``dumpcs_gen.py``（生成 dump.cs 子集）和 ``table_update.py``（流水线）使用。
+1. ``fetch_metadata``：从官方 APK 里用 HTTP Range 只取 ``global-metadata.dat``
+   （约 15 MiB，不必下载 2 GB 的整包）；
+2. ``Metadata``：解析国服自定义布局（头 0x18..0xB8，21 个 (offset,size) 段），
+   暴露 typeDefinitions / fields / methods / parameters / properties。
+
+国服 metadata 是加过壳的（文件头不是 Unity 的 ``FAB11BAF``），解壳由
+BlueArchiveTools.CLI 完成（见 ``scripts/dumpcs_fetch.py``），本项目不复制其实现。
+本模块里的布局常量来自对已解壳数据的实测，属于文件格式事实。
 """
 
 from __future__ import annotations
@@ -26,10 +29,6 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
 METADATA_ENTRY = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
-
-PROTECTED_MAGIC = bytes([0x94, 0x43, 0x72, 0x12])
-RESTORE_IV = bytes(range(2, 18))
-KEY_CONSTANT = 0xD96603C0
 
 EOCD_SIG = 0x06054B50
 CD_SIG = 0x02014B50
@@ -175,53 +174,6 @@ def fetch_metadata(target: str, *, source: str = "official", entry: str = METADA
 
 
 # ------------------------------------------------------------------ 解密 ----
-def looks_protected(raw: bytes) -> bool:
-    return raw[:4] == PROTECTED_MAGIC
-
-
-def restore(raw: bytes, key: int = KEY_CONSTANT) -> bytes:
-    """照搬 cn_metadata_exporter/Metadata/YldaMetadataRestorer.cs。
-
-    只在本地做诊断时才需要（流水线里由 BlueArchiveTools.CLI 自己解），
-    所以 pycryptodome 是可选依赖。
-    """
-    try:
-        from Crypto.Cipher import AES
-    except ImportError as exc:  # pragma: no cover
-        raise RuntimeError("还原 metadata 需要 pycryptodome：pip install pycryptodome") from exc
-
-    buf = bytearray(raw)
-    xor_byte = ((key >> 16) & 0xFF) or 0x87
-    aes_key = f"{key:08x}{key:08x}".encode("ascii")
-
-    for i in range(8, min(0x1000, len(buf))):
-        buf[i] ^= xor_byte
-
-    offset = 0x1000
-    while offset < min(0x5000, len(buf)):
-        if offset + 0x800 > len(buf):
-            break
-        plain = AES.new(aes_key, AES.MODE_CBC, RESTORE_IV).decrypt(bytes(buf[offset:offset + 0x800]))
-        buf[offset:offset + 0x800] = plain
-        offset += 0x800
-
-    tail = len(buf) - 0x11000
-    if tail > 0:
-        blocks = 0
-        if tail >= 0x10000:
-            blocks = ((len(buf) - 0x21000) >> 16) + 1
-            for b in range(blocks):
-                start = 0x11000 + b * 0x10000
-                for i in range(start, min(len(buf), start + 0x4000)):
-                    buf[i] ^= xor_byte
-        remaining = tail - (blocks << 16)
-        if remaining > 0:
-            start = 0x11000 + (blocks << 16)
-            for i in range(start, min(len(buf), start + remaining)):
-                buf[i] ^= xor_byte
-    return bytes(buf)
-
-
 # ------------------------------------------------------------------ 解析 ----
 @dataclass
 class TypeDef:
@@ -297,10 +249,15 @@ class Metadata:
 
     # ---------------------------------------------------------- 读取 ----
     @classmethod
-    def load(cls, path: str, *, auto_restore: bool = True) -> "Metadata":
+    def load(cls, path: str) -> "Metadata":
+        """读取已解壳的 metadata。解壳请用 BlueArchiveTools.CLI（``--restored-output``）。"""
         raw = open(path, "rb").read()
-        if auto_restore and looks_protected(raw):
-            raw = restore(raw)
+        magic = struct.unpack_from("<I", raw, 0)[0]
+        if magic != 0xFAB11BAF:
+            raise ValueError(
+                f"{path} 不是标准/已解壳的 metadata（magic=0x{magic:08X}）；"
+                "国服原文件需要先用 BlueArchiveTools.CLI 解壳"
+            )
         md = cls(buffer=raw, sections=cls._read_sections(raw))
         md._parse_types()
         md._parse_fields()

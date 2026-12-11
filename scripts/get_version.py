@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """获取国服当前资源版本号，并与仓库中的 ``current.txt`` 比对。
 
 用法::
