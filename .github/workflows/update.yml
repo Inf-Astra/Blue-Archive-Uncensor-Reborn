@@ -54,9 +54,17 @@ jobs:
       - name: Validate text rules
         run: |
           set -euo pipefail
-          test -f scripts/dump.cs || { echo "::error::缺少 scripts/dump.cs（exceldb_tool 解析表结构需要）"; exit 1; }
           python scripts/localize_replace.py --list-rules > /dev/null
           echo "规则数量: $(python scripts/localize_replace.py --list-rules | tail -n +2 | wc -l)"
+
+      # dump.cs 不再入库：每次从官方 APK 的 metadata 现做（见 scripts/dumpcs_fetch.py）。
+      # 这里缓存 CLI 本体（约 51 MiB），避免每次都从 GitHub Release 下载。
+      - name: Cache BlueArchiveTools.CLI
+        if: steps.version.outputs.changed == 'true' || inputs.force
+        uses: actions/cache@v4
+        with:
+          path: work/tools
+          key: ba-tools-cli-${{ runner.os }}-v1
 
       # 版本没变时只装 requests，省去 UnityPy 等重依赖的安装时间
       - name: Check version
@@ -72,6 +80,13 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      # 单独一步，便于在日志里看清「抓 metadata + 导出 dump.cs 子集」的耗时/体积
+      - name: Prepare dump.cs from official metadata
+        if: steps.version.outputs.changed == 'true' || inputs.force
+        run: |
+          set -euo pipefail
+          python scripts/dumpcs_fetch.py --work-dir work
 
       - name: Build patches
         id: update
@@ -149,5 +164,6 @@ jobs:
             work/report/*.json
             work/report/*.md
             work/report/*.log
+            work/dump.cs
           if-no-files-found: ignore
           retention-days: 7

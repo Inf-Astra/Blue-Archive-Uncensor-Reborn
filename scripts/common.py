@@ -190,11 +190,6 @@ class Config:
         return self.scripts_dir / "exceldb_tool.py"
 
     @property
-    def dump_cs(self) -> Path:
-        """exceldb_tool 解析表结构用的 dump.cs。"""
-        return self.scripts_dir / "dump.cs"
-
-    @property
     def unpacked_dir(self) -> Path:
         """ExcelDB 解包出来的 JSON 目录（每表一个 *Excel.json）。"""
         return self.work_dir / "ExcelDB_unpacked"

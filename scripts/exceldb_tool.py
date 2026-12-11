@@ -34,8 +34,9 @@ JSON 是一个数组，每个元素是一条记录（字段顺序与 schema 一�
 
 命令
 ----
-本目录应包含：``exceldb_tool.py``、``dump.cs``（schema）、``requirements.txt``。
-默认从脚本同目录读取 ``dump.cs``；``ExcelDB.db`` 不强制放在同目录，可用 ``--db`` 指定。
+仓库里不再内置 ``dump.cs``（49 MB 且随版本漂移）：用 ``scripts/dumpcs_fetch.py`` 从
+官方 APK 的 metadata 现做一份裁剪版（约 3.6 MB），再用 ``--dump-cs`` 指过来。
+``ExcelDB.db`` 不强制放在同目录，可用 ``--db`` 指定。
 
     # 解包全部表到目录
     python exceldb_tool.py unpack --db path/to/ExcelDB.db --out ExcelDB_unpacked
@@ -284,7 +285,10 @@ class SchemaRegistry:
     def __init__(self, dump_cs: Path) -> None:
         self.dump_cs = dump_cs
         if not dump_cs.is_file():
-            raise SchemaError(f"找不到 dump.cs：{dump_cs}")
+            raise SchemaError(
+                f"找不到 dump.cs：{dump_cs}（本仓库不再内置该文件，"
+                f"可先运行 python scripts/dumpcs_fetch.py 从官方 APK 现做一份）"
+            )
         self.enums: dict[str, EnumDef] = {}
         self.struct_blocks: dict[str, str] = {}
         self._schemas: dict[str, TableSchema] = {}

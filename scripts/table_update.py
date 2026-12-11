@@ -2,6 +2,8 @@
 
 流程（全部基于 ``scripts/exceldb_tool.py``，不再用 SQL UPDATE / 旧库回填）::
 
+    ⓪ 现做 dump.cs：官方 APK 的 global-metadata.dat → BlueArchiveTools.CLI → 裁剪，
+       交给 exceldb_tool 当 schema（仓库里不再保存那份 49 MB 的 dump.cs）
     ① TableManifest → 官方 ExcelDB.db（官方 CDN，按 md5/size 校验）
     ② exceldb_tool.py unpack   → work/ExcelDB_unpacked/*Excel.json
     ③ localize_replace         → 按 rule.txt 的规则改 JSON 文本
@@ -12,12 +14,14 @@
 
 * ``out/TableBundles/<TABLE_BUNDLE_ID>_<官方 ExcelDB 的 MD5>``：本次发布的补丁库；
 * ``work/restore/TableBundles/<同名文件>``：官方原版，用于 Restore 包；
+* ``work/dump.cs``：本次使用的（裁剪版）schema，便于复查；
 * ``work/report/table.json``：供 Release 说明使用的统计信息；
 * ``work/report/localize_replace.md``：逐条替换前后对照（也作为 CI artifact 上传）。
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -48,6 +52,7 @@ class TableResult:
     skipped: List[str] = field(default_factory=list)
     duration: float = 0.0
     excel_entries: int = 0
+    dump_cs: Optional[Path] = None
     unpacked_dir: Optional[Path] = None
     replace_tables: Dict[str, int] = field(default_factory=dict)
     replace_rules_hit: int = 0
@@ -67,6 +72,7 @@ class TableResult:
             "skipped": self.skipped,
             "duration": round(self.duration, 1),
             "excel_entries": self.excel_entries,
+            "dump_cs": str(self.dump_cs) if self.dump_cs else "",
             "unpacked_dir": str(self.unpacked_dir) if self.unpacked_dir else "",
             "replace_tables": self.replace_tables,
             "replace_rules_hit": self.replace_rules_hit,
@@ -121,10 +127,21 @@ def _excel_entry(manifest: Dict[str, Any]) -> Dict[str, Any]:
 def _check_toolchain(cfg: C.Config) -> None:
     if not cfg.exceldb_tool.is_file():
         raise RuntimeError(f"找不到解包工具: {cfg.exceldb_tool}")
-    if not cfg.dump_cs.is_file():
-        raise RuntimeError(
-            f"找不到 {cfg.dump_cs}（exceldb_tool 需要它解析表结构）"
-        )
+
+
+def _prepare_dump_cs(cfg: C.Config) -> Path:
+    """现做 exceldb_tool 需要的 dump.cs（从官方 APK 的 metadata 导出后裁剪）。
+
+    仓库里不再保存那份 49 MB 的 dump.cs：版本一变它就过期，而且体积太大。
+    """
+    import dumpcs_fetch
+
+    info = dumpcs_fetch.build(cfg.work_dir, cli_path=os.environ.get("BA_DUMPCS_CLI") or None,
+                              logger=C.log)
+    path = Path(info["dump_cs"])
+    C.log(f"[信息] dump.cs 现做完成: {path} ({path.stat().st_size/1024:.0f} KB，"
+          f"原始 {info['stats']['raw_bytes']/2**20:.1f} MiB 已裁剪)")
+    return path
 
 
 def _run_tool(cfg: C.Config, subcommand: str, args: List[str], *, desc: str) -> None:
@@ -162,6 +179,7 @@ def run(cfg: C.Config, versions: Dict[str, str]) -> Optional[TableResult]:
 
     _check_toolchain(cfg)
     started = time.time()
+    dump_cs = _prepare_dump_cs(cfg)
     manifest = fetch_table_manifest(cfg, table_version)
     entry = _excel_entry(manifest)
     crc = str(entry["Crc"]).lower()
@@ -191,10 +209,11 @@ def run(cfg: C.Config, versions: Dict[str, str]) -> Optional[TableResult]:
     # ② 解包
     unpacked = cfg.unpacked_dir
     C.clean_dir(unpacked)
+    result.dump_cs = dump_cs
     result.unpacked_dir = unpacked
     _run_tool(
         cfg, "unpack",
-        ["--db", str(official_db), "--dump-cs", str(cfg.dump_cs),
+        ["--db", str(official_db), "--dump-cs", str(dump_cs),
          "--out", str(unpacked), "--overwrite"],
         desc="unpack",
     )
@@ -230,7 +249,7 @@ def run(cfg: C.Config, versions: Dict[str, str]) -> Optional[TableResult]:
     shutil.copy2(official_db, patched_db)
     _run_tool(
         cfg, "pack",
-        ["--db", str(patched_db), "--dump-cs", str(cfg.dump_cs),
+        ["--db", str(patched_db), "--dump-cs", str(dump_cs),
          "--json-dir", str(unpacked), "--mode", "patch", "--no-backup"],
         desc="pack",
     )
@@ -238,7 +257,7 @@ def run(cfg: C.Config, versions: Dict[str, str]) -> Optional[TableResult]:
     # ⑤ 回读校验
     _run_tool(
         cfg, "verify",
-        ["--db", str(patched_db), "--dump-cs", str(cfg.dump_cs),
+        ["--db", str(patched_db), "--dump-cs", str(dump_cs),
          "--json-dir", str(unpacked)],
         desc="verify",
     )
