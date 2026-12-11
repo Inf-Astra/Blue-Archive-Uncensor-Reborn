@@ -87,11 +87,11 @@ python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --json-dir work/Ex
 * 打开从 Release 下载的 .zip 文件，将其中的 AssetBundles 和 TableBundles 目录解压到`files`目录中，覆盖游戏资源。
 * 如果覆盖文件后无法进入游戏，您可以尝试在覆盖恢复包后只替换 `AssetBundles` 。
 
-## 四、使用须知
+## 四、说明
 
 > [!IMPORTANT]
-> 本项目仅供学习和展示用途。
-> 所有通过本项目获取的内容均应仅用于合法和正当的目的。开发者不对任何因使用本项目而引发的直接或间接损失、损害、法律责任或其他后果承担任何责任。
+> **本项目仅供个人学习、技术研究和展示用途。**
+> 所有通过本项目获取的内容均应仅用于合法和正当的目的。开发者不对任何因用户使用本项目而引发的直接或间接损失、损害、法律责任或其他后果承担任何责任。
 > 用户在使用本项目时需自行承担风险，并确保遵守所有相关法律法规。严禁将本项目用于任何未经授权或非法的活动。用户应对自身的行为负责。
 
 ## 五、引用与许可
@@ -120,7 +120,7 @@ python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --json-dir work/Ex
   并以独立子进程方式调用。如需改用自己编译的版本，可设置环境变量 `BA_DUMPCS_CLI` 指向本地二进制。
 - **无代码复制**：本项目对 `global-metadata.dat` 的格式处理（自定义段落表、字段/方法记录布局）是按
   实测结果独立实现的，属于文件格式事实；对该文件的「解壳」（加密头与分段解密）不在本仓库实现，完全交由上述 CLI 完成。
-- **数据产物**：`dump.cs`、`ExcelDB.db`、`.bundle` 等均为游戏运行时数据的衍生物，不包含在本仓库中。
+- **数据产物**：`dump.cs`、`ExcelDB.db`等均为游戏运行时数据衍生物，不包含在本仓库中。
 - **本项目自身代码**：采用 [MIT 许可证](LICENSE)（Copyright © 2026 Inf-Astra）。
   第三方项目仍归其原作者所有、按其原有协议分发；MIT 许可不改变这些项目的授权条件。
 
@@ -148,6 +148,6 @@ Copyright (c) 2026 Inf-Astra
 - 第三方项目（[见 5.1](#51-实现参考)）不适用本 MIT 许可，仍遵循各自协议；
   其中 AGPL-3.0 的 `BlueArchiveTools.CLI` 仅在流水线运行期以独立进程调用，本仓库不重新分发它。
 - `requirements.txt` 中的依赖（UnityPy、Pillow、requests、urllib3、flatbuffers 等）各自遵循其原协议。
-- `dump.cs`、`ExcelDB.db`、`.bundle` 等游戏运行时数据的衍生物不属于本项目代码，也不在本仓库中。
+- 原始游戏美术等资产均归原开发商/发行商所有，不适用本 MIT 许可。仓库作者不拥有这些资产的所有权。
 
 
