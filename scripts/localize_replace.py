@@ -222,8 +222,8 @@ RULES += [
     Rule("L-MAX", "LocalizeExcel", "exact", "Kr 整值「最大值」-> MAX", old="最大值", new="MAX"),
     Rule("L-MEMBER-VALUE", "LocalizeExcel", "exact", "Kr 整值「成员」-> 学员",
          old="成员", new="学员"),
-    Rule("L-AUTO", "LocalizeExcel", "exact", "Kr 整值「自动」-> AUTO", old="自动", new="AUTO", Keys=SCENARIO_BUTTON_KEYS),
-    Rule("L-MENU", "LocalizeExcel", "exact", "Kr 整值「菜单」-> MENU", old="菜单", new="MENU", Keys=SCENARIO_BUTTON_KEYS),
+    Rule("L-AUTO", "LocalizeExcel", "exact", "Kr 整值「自动」-> AUTO", old="自动", new="AUTO", keys=SCENARIO_BUTTON_KEYS),
+    Rule("L-MENU", "LocalizeExcel", "exact", "Kr 整值「菜单」-> MENU", old="菜单", new="MENU", keys=SCENARIO_BUTTON_KEYS),
 ]
 for i, (old, new) in enumerate(MEMBER_PHRASES, start=1):
     RULES.append(Rule(f"L-MEMBER-{i:02d}", "LocalizeExcel", "literal",
