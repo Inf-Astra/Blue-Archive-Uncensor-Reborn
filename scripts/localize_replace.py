@@ -289,6 +289,12 @@ RULES += [
 RULES += [
     Rule("CP-YEAR", "LocalizeCharProfileExcel", "regex", "第N年 -> N年级（N=1..3）",
          fields=("*",), pattern=r"第([1-3])年", repl=r"\1年级"),
+    Rule("CP-MOMO", "AcademyMessangerExcel", "literal", "桃信 -> MomoTalk",
+         fields=("MessageKR",), old="桃信", new="MomoTalk"),
+    Rule("CP-SENSEI", "AcademyMessangerExcel", "literal", "桃桃朋友 -> MomoFriends",
+         fields=("MessageKR",), old="先生", new="主人"),
+    Rule("CP-MARKET", "AcademyMessangerExcel", "literal", "地下市场 -> 黑市",
+         fields=("MessageKR",), old="地下市场", new="黑市"),
 ]
 
 # ============================ ScenarioScriptExcel ============================

@@ -233,22 +233,6 @@ def build_notes(
     )
     parts.append("")
 
-    if table is not None:
-        parts.append("## TableBundles 变化速览")
-        parts.append("")
-        parts.append(
-            f"- 文本替换：{table.rows_updated} 行（命中规则 {table.replace_rules_hit} 条），"
-            f"补丁库 `{table.output_name}`"
-        )
-        if table.replace_tables:
-            detail = "、".join(f"{name} {count}" for name, count
-                               in sorted(table.replace_tables.items()))
-            parts.append(f"- 改动表：{detail}")
-        parts.append(
-            f"- 体积：{C.human_size(table.official_size)} -> {C.human_size(table.patched_size)}"
-        )
-        parts.append("")
-
     if patched:
         parts.append(f"<details><summary>贴图补丁明细（{len(patched)} 个）</summary>")
         parts.append("")
@@ -380,6 +364,22 @@ def build_notes(
         parts.append("## 提示")
         parts.append("")
         parts.extend(warnings)
+
+    if table is not None:
+        parts.append("## TableBundles 变化速览")
+        parts.append("")
+        parts.append(
+            f"- 文本替换：{table.rows_updated} 行（命中规则 {table.replace_rules_hit} 条），"
+            f"补丁库 `{table.output_name}`"
+        )
+        if table.replace_tables:
+            detail = "、".join(f"{name} {count}" for name, count
+                               in sorted(table.replace_tables.items()))
+            parts.append(f"- 改动表：{detail}")
+        parts.append(
+            f"- 体积：{C.human_size(table.official_size)} -> {C.human_size(table.patched_size)}"
+        )
+        parts.append("")
 
     parts.append("## 安装说明")
     parts.append("")
