@@ -133,7 +133,7 @@ SENSEI_KEYS_LOCALIZE = K({211557474, 96680612, 4136338484})
 SENSEI_CHAR_IDS = K({16001, 13000, 10028, 20019, 26009, 10112, 20001})
 # ---- 先生 -> 主人：AcademyMessangerExcel 的 CharacterId 白名单（第 90-97 行）
 SENSEI_MESSANGER_IDS = K({16001, 13000, 10028, 20019, 10112})
-# ---- 学院名补全：12 个 Key（其中「SRT特殊学院」无需改动，保留在集合里）
+# ---- 学院名补全：12 个 Key（12 个学院名都需要补全，SRT 也在其中）
 ACADEMY_KEYS = K({
     404105934, 2978806820, 2206508743, 1843937705, 3997137133, 417290178,
     2224197674, 2877335168, 3736730534, 4226222338, 2940461121, 1563751060,
@@ -153,6 +153,7 @@ ACADEMY_REPLACEMENTS = [
     ("瓦尔基丽", "瓦尔基丽警员学院"),
     ("狂猎", "狂猎艺术学院"),
     ("海兰德", "海兰德铁道学院"),
+    ("SRT", "SRT特殊学院"),
 ]
 # ---- 成员 -> 学员
 # 顺序有意义：长短语必须排在短短语之前（「好感度的成员」「我的成员」在「的成员」之前）
@@ -290,12 +291,6 @@ RULES += [
 RULES += [
     Rule("CP-YEAR", "LocalizeCharProfileExcel", "regex", "第N年 -> N年级（N=1..3）",
          fields=("*",), pattern=r"第([1-3])年", repl=r"\1年级"),
-    Rule("CP-MOMO", "AcademyMessangerExcel", "literal", "桃信 -> MomoTalk",
-         fields=("MessageKR",), old="桃信", new="MomoTalk"),
-    Rule("CP-SENSEI", "AcademyMessangerExcel", "literal", "桃桃朋友 -> MomoFriends",
-         fields=("MessageKR",), old="先生", new="主人"),
-    Rule("CP-MARKET", "AcademyMessangerExcel", "literal", "地下市场 -> 黑市",
-         fields=("MessageKR",), old="地下市场", new="黑市"),
 ]
 
 # ============================ ScenarioScriptExcel ============================
