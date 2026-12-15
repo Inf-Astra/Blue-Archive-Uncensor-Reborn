@@ -18,6 +18,10 @@ on:
         description: "下载所有差异 bundle（默认只下载与补丁相关的）"
         type: boolean
         default: false
+      cli_tag:
+        description: "BlueArchiveTools.CLI 的 release tag（v2 不兼容 CN 自定义 metadata，默认固定 v1.2）"
+        type: string
+        default: "v1.2"
 
 concurrency:
   group: update-resources
@@ -57,15 +61,6 @@ jobs:
           python scripts/localize_replace.py --list-rules > /dev/null
           echo "规则数量: $(python scripts/localize_replace.py --list-rules | tail -n +2 | wc -l)"
 
-      # dump.cs 不再入库：每次从官方 APK 的 metadata 现做（见 scripts/dumpcs_fetch.py）。
-      # 这里缓存 CLI 本体（约 51 MiB），避免每次都从 GitHub Release 下载。
-      - name: Cache BlueArchiveTools.CLI
-        if: steps.version.outputs.changed == 'true' || inputs.force
-        uses: actions/cache@v4
-        with:
-          path: work/tools
-          key: ba-tools-cli-${{ runner.os }}-v1
-
       # 版本没变时只装 requests，省去 UnityPy 等重依赖的安装时间
       - name: Check version
         id: version
@@ -73,6 +68,17 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check --quiet requests
           python scripts/get_version.py --check --github-output
+
+      # dump.cs 不再入库：每次从官方 APK 的 metadata 现做（见 scripts/dumpcs_fetch.py）。
+      # CLI 固定 v1.2：v2 起 dump 只吃标准 IL2CPP metadata（magic 0xFAB11BAF、布局 16-39），
+      # 国服 APK 里的 metadata 是 Ylda 加壳 + 自定义布局，v2 的 MetaDump 解析不了。
+      # 缓存 key 必须带上 tag，否则上游更新后缓存会一直命中旧的 CLI。
+      - name: Cache BlueArchiveTools.CLI
+        if: steps.version.outputs.changed == 'true' || inputs.force
+        uses: actions/cache@v4
+        with:
+          path: work/tools
+          key: ba-tools-cli-${{ runner.os }}-${{ inputs.cli_tag || 'v1.2' }}
 
       - name: Install dependencies
         if: steps.version.outputs.changed == 'true' || inputs.force
@@ -84,6 +90,8 @@ jobs:
       # 单独一步，便于在日志里看清「抓 metadata + 导出 dump.cs 子集」的耗时/体积
       - name: Prepare dump.cs from official metadata
         if: steps.version.outputs.changed == 'true' || inputs.force
+        env:
+          BA_TOOLS_CLI_TAG: ${{ inputs.cli_tag || 'v1.2' }}
         run: |
           set -euo pipefail
           python scripts/dumpcs_fetch.py --work-dir work
@@ -91,6 +99,8 @@ jobs:
       - name: Build patches
         id: update
         if: steps.version.outputs.changed == 'true' || inputs.force
+        env:
+          BA_TOOLS_CLI_TAG: ${{ inputs.cli_tag || 'v1.2' }}
         run: |
           set -euo pipefail
           args=()

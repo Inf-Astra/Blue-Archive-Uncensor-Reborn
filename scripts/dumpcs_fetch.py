@@ -6,12 +6,16 @@
 
     ① 从官方 APK 里按 Range 只取 global-metadata.dat（约 15 MiB，不下 2 GB 的整包）
     ② 用官方 ``BlueArchiveTools.CLI dump cn`` 导出完整 dump.cs（约 52 MB，临时文件）
-       —— 国服这一步只需要 metadata，第二个 il2cpp 参数随便给一个文件即可
+       —— CLI v2 起只需要 metadata（``dump <server> <metadata> <out>``）；
+       旧版需要 ``dump <server> <il2cpp> <metadata> <out>``，这里两种签名都兼容
     ③ 裁掉与 ExcelDB 无关的部分，只留 ``FlatBuffers.IFlatbufferObject`` 结构体
        和 ``FlatData`` 枚举（约 1.5 MB），这就是 ``exceldb_tool`` 真正依赖的全部内容
     ④ 删掉临时大文件，返回裁剪后的路径
 
-CLI 从 GitHub Release 下载（``BlueArchiveTools.<os>-<arch>.zip``，约 51 MiB，自包含运行时）。
+CLI 从 GitHub Release 下载（``BlueArchiveTools.<os>-<arch>.zip``，v1.2 约 51 MiB，自包含运行时）。
+默认固定用 **v1.2**（``DEFAULT_CLI_TAG``）：v2 起 MetaDump 只接受标准 IL2CPP metadata，
+国服 APK 里的 metadata 是 Ylda 加壳 + 自定义布局，v2 解析不了。可用环境变量
+``BA_TOOLS_CLI_TAG`` 覆盖；实际下载的 tag 写入 ``<tools_dir>/cli.tag``，CI 缓存键按它区分。
 """
 
 from __future__ import annotations
@@ -33,8 +37,11 @@ import requests
 import cn_metadata as CN
 
 CLI_RELEASE = ("https://github.com/BlueArchive-Translation/BlueArchive-Tools-CLI/"
-               "releases/latest/download/BlueArchiveTools.{platform}.zip")
+               "releases/{ref}/BlueArchiveTools.{platform}.zip")
 CLI_NAME = "BlueArchiveTools.CLI"
+CLI_TAG_FILE = "cli.tag"
+#: v2 起 MetaDump 只接受标准 IL2CPP metadata，国服的 Ylda 加壳/自定义布局解析不了，固定用 v1.2
+DEFAULT_CLI_TAG = "v1.2"
 
 _STRUCT_HEAD = re.compile(r"^public struct \w+ : FlatBuffers\.IFlatbufferObject")
 _ENUM_HEAD = re.compile(r"^public enum \w+ //")
@@ -52,20 +59,61 @@ def platform_id() -> str:
     return f"{os_name}-{arch}"
 
 
-def ensure_cli(tools_dir: Path, *, logger=print) -> Path:
-    """下载并解压 CLI（已存在则复用），返回可执行文件路径。"""
-    tools_dir = Path(tools_dir)
-    tools_dir.mkdir(parents=True, exist_ok=True)
+def _find_cli(tools_dir: Path) -> Optional[Path]:
     for candidate in (CLI_NAME, f"{CLI_NAME}.exe"):
         path = tools_dir / candidate
         if path.is_file():
             return path
+    return None
+
+
+def _release_tag_from_history(history) -> str:
+    """从 GitHub 的 302 Location 里抠出 release tag（形如 /releases/download/v2.0/…）。"""
+    for resp in list(history or []) + [None]:
+        if resp is None:
+            break
+        location = resp.headers.get("Location", "") or ""
+        match = re.search(r"/releases/download/([^/]+)/", location)
+        if match:
+            return match.group(1)
+        match = re.search(r"/releases/download/([^/]+)/", getattr(resp, "url", "") or "")
+        if match:
+            return match.group(1)
+    return ""
+
+
+def ensure_cli(tools_dir: Path, *, logger=print, tag: Optional[str] = None,
+               force: bool = False) -> Path:
+    """下载并解压 CLI（同版本已存在则复用），返回可执行文件路径。
+
+    tag：指定 release tag；默认取环境变量 ``BA_TOOLS_CLI_TAG``，仍为空则用 ``DEFAULT_CLI_TAG``。
+    下载到哪个 tag 会写进 ``<tools_dir>/cli.tag``，便于 CI 缓存按版本区分。
+    """
+    tools_dir = Path(tools_dir)
+    tools_dir.mkdir(parents=True, exist_ok=True)
+    tag = (tag or os.environ.get("BA_TOOLS_CLI_TAG", "") or DEFAULT_CLI_TAG).strip()
+    marker = tools_dir / CLI_TAG_FILE
+
+    existing = _find_cli(tools_dir)
+    if existing and not force:
+        recorded = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+        if recorded == tag:
+            return existing
+        logger(f"[更新] CLI 不是 {tag}（当前 {recorded or '未知'}），重新下载")
 
     plat = platform_id()
-    url = CLI_RELEASE.format(platform=plat)
-    logger(f"[下载] BlueArchiveTools.CLI ({plat}): {url}")
-    resp = requests.get(url, timeout=600, stream=True)
+    ref = "latest/download" if tag == "latest" else f"download/{tag}"
+    url = CLI_RELEASE.format(ref=ref, platform=plat)
+    logger(f"[下载] BlueArchiveTools.CLI ({plat}, {tag}): {url}")
+    resp = requests.get(url, timeout=600, stream=True, allow_redirects=True)
     resp.raise_for_status()
+    resolved = tag if tag != "latest" else _release_tag_from_history(getattr(resp, "history", []))
+    # 换版本时清掉旧文件，避免上一版残留（如 v2.0 的 MetaDump.dll）
+    for item in tools_dir.iterdir():
+        if item.is_dir():
+            shutil.rmtree(item)
+        else:
+            item.unlink()
     zip_path = tools_dir / "cli.zip"
     with open(zip_path, "wb") as handle:
         for chunk in resp.iter_content(1 << 20):
@@ -89,7 +137,9 @@ def ensure_cli(tools_dir: Path, *, logger=print) -> Path:
         shutil.move(str(found), str(target))
     if platform.system().lower() != "windows":
         target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    logger(f"[完成] CLI: {target} ({target.stat().st_size/2**20:.1f} MiB)")
+    if resolved:
+        marker.write_text(resolved, encoding="utf-8")
+    logger(f"[完成] CLI: {target} ({target.stat().st_size/2**20:.1f} MiB, tag={resolved or '未知'})")
     return target
 
 
@@ -130,6 +180,34 @@ def trim_dumpcs(text: str) -> str:
 
 
 # -------------------------------------------------------------------- 主流程 ----
+def _run_cli_dump(cli: Path, server: str, meta: Path, raw_path: Path, logger=print) -> None:
+    """兼容两种 CLI 签名：
+
+    * v2 起：``dump <server> <metadataPath> <outputPath>``（不再需要 libil2cpp.so）
+    * 旧版：``dump <server> <il2cppPath> <metadataPath> <outputPath>``
+
+    先按新签名调用，失败再退回旧签名；两者都失败时把两段输出都带出来。
+    """
+    raw_path.unlink(missing_ok=True)
+    attempts = [
+        ("metadata-only", [str(cli), "dump", server, str(meta), str(raw_path)]),
+        ("legacy(il2cpp+metadata)",
+         [str(cli), "dump", server, str(meta), str(meta), str(raw_path)]),
+    ]
+    errors = []
+    for label, cmd in attempts:
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")
+        if proc.returncode == 0 and raw_path.is_file():
+            logger(f"[CLI] dump 成功（{label} 参数）")
+            return
+        tail = "\n".join(((proc.stderr or "") + (proc.stdout or "")).strip().splitlines()[-15:])
+        errors.append(f"[{label}] exit={proc.returncode}\n{tail}")
+        raw_path.unlink(missing_ok=True)
+    raise RuntimeError("BlueArchiveTools.CLI dump 失败（两种参数形式都不被接受）:\n"
+                       + "\n\n".join(errors))
+
+
 def build(
     work_dir: str | Path,
     *,
@@ -166,13 +244,7 @@ def build(
                           "reused": True}}
 
     logger("[导出] exceldb_tool 需要的 dump.cs 子集 ...")
-    proc = subprocess.run(
-        [str(cli), "dump", "cn", str(meta), str(meta), str(raw_path)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    if proc.returncode != 0 or not raw_path.is_file():
-        tail = "\n".join(((proc.stderr or "") + (proc.stdout or "")).strip().splitlines()[-15:])
-        raise RuntimeError(f"BlueArchiveTools.CLI dump 失败（exit={proc.returncode}）:\n{tail}")
+    _run_cli_dump(cli, "cn", meta, raw_path, logger)
 
     raw_size = raw_path.stat().st_size
     final_path.write_text(trim_dumpcs(raw_path.read_text(encoding="utf-8", errors="replace")),

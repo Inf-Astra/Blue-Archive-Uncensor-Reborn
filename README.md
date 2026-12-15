@@ -120,7 +120,7 @@ python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --json-dir work/Ex
   并以独立子进程方式调用。如需改用自己编译的版本，可设置环境变量 `BA_DUMPCS_CLI` 指向本地二进制。
 - **无代码复制**：本项目对 `global-metadata.dat` 的格式处理（自定义段落表、字段/方法记录布局）是按
   实测结果独立实现的，属于文件格式事实；对该文件的「解壳」（加密头与分段解密）不在本仓库实现，完全交由上述 CLI 完成。
-- **数据产物**：`dump.cs`、`ExcelDB.db`等均为游戏运行时数据衍生物，不包含在本仓库中。
+- **数据产物**：`dump.cs`等为游戏运行时数据衍生物，不包含在本仓库中。
 - **本项目自身代码**：采用 [MIT 许可证](LICENSE)（Copyright © 2026 Inf-Astra）。
   第三方项目仍归其原作者所有、按其原有协议分发；MIT 许可不改变这些项目的授权条件。
 
