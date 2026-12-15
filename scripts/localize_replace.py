@@ -26,7 +26,7 @@ CharacterDialogExcel / CharacterDialogEventExcel / CharacterDialogSubtitleExcel
 AcademyMessangerExcel         桃信、桃桃朋友、地下市场、先生(CharacterId 白名单)
 LocalizeCharProfileExcel      第N年 -> N年级
 ScenarioScriptExcel           桃信(前面不能是「小」)、桃桃朋友、地下市场，
-                              以及按发言人（아스나/카린/아카네）判断的 先生 -> 主人
+                              以及按发言人（아스나/카린/아카네/세이아）判断的 先生 -> 主人
 
 用法
 ----
@@ -129,11 +129,9 @@ LEVEL_SKIP_KEYS = K({
 RANK_KEYS = K({4120206193, 1035203172, 2664709769})
 # ---- 先生 -> 主人：LocalizeExcel 的 3 个 Key
 SENSEI_KEYS_LOCALIZE = K({211557474, 96680612, 4136338484})
-# ---- 先生 -> 主人：对话表的 CharacterId 白名单（rule.txt 第 74-82 行）
+# ---- 先生 -> 主人：对话表的 CharacterId 白名单
 SENSEI_CHAR_IDS = K({16001, 13000, 10028, 20019, 26009, 10112, 20001})
-# ---- 先生 -> 主人：AcademyMessangerExcel 的 CharacterId 白名单（第 90-97 行）
-SENSEI_MESSANGER_IDS = K({16001, 13000, 10028, 20019, 10112})
-# ---- 学院名补全：12 个 Key（12 个学院名都需要补全，SRT 也在其中）
+# ---- 12 个学院名补全
 ACADEMY_KEYS = K({
     404105934, 2978806820, 2206508743, 1843937705, 3997137133, 417290178,
     2224197674, 2877335168, 3736730534, 4226222338, 2940461121, 1563751060,
@@ -284,13 +282,19 @@ RULES += [
     Rule("AM-MARKET", "AcademyMessangerExcel", "literal", "地下市场 -> 黑市",
          fields=("MessageKR",), old="地下市场", new="黑市"),
     Rule("AM-SENSEI", "AcademyMessangerExcel", "literal", "先生 -> 主人（CharacterId 白名单）",
-         fields=("MessageKR",), old="先生", new="主人", keys=SENSEI_MESSANGER_IDS),
+         fields=("MessageKR",), old="先生", new="主人", keys=SENSEI_CHAR_IDS),
 ]
 
 # ============================ LocalizeCharProfileExcel ============================
 RULES += [
     Rule("CP-YEAR", "LocalizeCharProfileExcel", "regex", "第N年 -> N年级（N=1..3）",
          fields=("*",), pattern=r"第([1-3])年", repl=r"\1年级"),
+    Rule("CP-MOMO", "LocalizeCharProfileExcel", "literal", "桃信 -> MomoTalk",
+         fields=("StatusMessageKr",), old="桃信", new="MomoTalk"),
+    Rule("CP-MARKET", "LocalizeCharProfileExcel", "literal", "地下市场 -> 黑市",
+         fields=("ProfileIntroductionKr",), old="地下市场", new="黑市"),
+    Rule("CP-SENSEI", "LocalizeCharProfileExcel", "literal", "先生 -> 主人",
+         fields=("*",), old="先生", new="主人", keys=SENSEI_CHAR_IDS),
 ]
 
 # ============================ ScenarioScriptExcel ============================
@@ -303,10 +307,10 @@ RULES += [
     Rule("SC-MARKET", "ScenarioScriptExcel", "script",
          "逐段：地下市场 -> 黑市", fields=("ScriptKr",)),
     Rule("SC-SENSEI", "ScenarioScriptExcel", "script",
-         "逐段：发言人含 아스나/카린/아카네 时 先生 -> 主人", fields=("ScriptKr",)),
+         "逐段：发言人含 아스나/카린/아카네/세이아 时 先生 -> 主人", fields=("ScriptKr",)),
 ]
 
-SCRIPT_SPEAKERS = ("아스나", "카린", "아카네")
+SCRIPT_SPEAKERS = ("아스나", "카린", "아카네", "세이아")
 
 # 不变量：跑完之后这些 Key 必须仍是原文（防止规则互相踩）
 INVARIANTS = [
