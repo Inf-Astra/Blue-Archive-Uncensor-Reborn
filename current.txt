@@ -1,5 +1,5 @@
-ResourceVersion: 202611191741
-TableVersion: 202611251431
-MediaVersion: 202611191716
+ResourceVersion: 202612151428
+TableVersion: 202612101513
+MediaVersion: 202612101539
 GameVersion: 3.0.2
-PatchVersion: 202609291539
+PatchVersion: 202612111639
