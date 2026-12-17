@@ -269,6 +269,8 @@ for _table, _prefix in (
              fields=("LocalizeKR",), old="桃信", new="MomoTalk"),
         Rule(f"{_prefix}-MOMOF", _table, "literal", "桃桃朋友 -> MomoFriends",
              fields=("LocalizeKR",), old="桃桃朋友", new="MomoFriends"),
+        Rule(f"{_prefix}-SENSEI-SPECIAL", _table, "literal", "先生 -> 主人（针对柚子（女仆）",
+            fields=("LocalizeKR",), old="先，先生", new="主，主人", keys=K({26009})),
         Rule(f"{_prefix}-SENSEI", _table, "literal", "先生 -> 主人（CharacterId 白名单）",
              fields=("LocalizeKR",), old="先生", new="主人", keys=SENSEI_CHAR_IDS),
     ]
