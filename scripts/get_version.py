@@ -6,10 +6,13 @@
     python scripts/get_version.py                    # 打印版本号
     python scripts/get_version.py --json             # 以 JSON 输出
     python scripts/get_version.py --check            # 与 current.txt 比对
+    python scripts/get_version.py --check --current work/current.txt
     python scripts/get_version.py --check --github-output
     python scripts/get_version.py --check --json
 
-``--check`` 会输出 ``changed=true/false``，供 GitHub Actions 判断是否需要更新。
+``--check`` 只额外打印版本是否变化；配合 ``--github-output`` 会向
+``$GITHUB_OUTPUT`` 写入 ``changed=true/false`` 及各版本号，供 GitHub Actions
+判断是否需要更新。
 """
 
 from __future__ import annotations

@@ -37,12 +37,19 @@ python -m pip install -r requirements.txt
 
 # 仅获取当前资源版本，不进行资源拉取和修改
 python scripts/get_version.py --check
+python scripts/get_version.py --json
+python scripts/get_version.py --check --github-output
 
 # 完整运行（产物在 work/、out/、dist/，会改写 current.txt 与 manifest/）
 python scripts/update_all.py
 
 # 跳过修改 TableBundles
 python scripts/update_all.py --skip-table
+
+# 忽略版本比对强制运行 / 下载全部差异 bundle / 指定 zip 压缩方式
+python scripts/update_all.py --force
+python scripts/update_all.py --all-diffs
+python scripts/update_all.py --compression lzma --level 9
 
 # 用指定的旧清单模拟一次版本变化（调试用）
 python scripts/update_all.py --force --skip-table \
@@ -52,7 +59,7 @@ python scripts/update_all.py --force --skip-table \
     --current work/test/current.txt --date 261015
 ```
 
-也可单独使用两个工具脚本：
+其它工具脚本：
 
 ```
 # 手动修改某个 bundle 的贴图（按目录名自动匹配 assets/replacement/<前缀>）
@@ -63,18 +70,38 @@ python scripts/replace_texture.py --bundle some.bundle --replacement assets/repl
 python scripts/replace_texture.py --bundle-dir work/downloads/bundles \
     --replacement assets/replacement --output-dir out/AssetBundles
 
+# 就地覆盖单个 bundle（会保留 .bak 备份）
+python scripts/replace_texture.py --bundle some.bundle --in-place
+
 # 查看全部替换规则
 python scripts/localize_replace.py --list-rules
 
 # 只在现有 JSON 上试跑（不写文件），并输出前后对照
-python scripts/localize_replace.py --dry-run --report out/replace.md
+python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked \
+    --dry-run --report out/replace.md
+
+# 只处理指定的表 / 规则，写回前备份原 JSON
+python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked \
+    --tables LocalizeExcel --rules L-SENSEI --backup-dir work/backup
+
+# 现做 exceldb_tool 需要的 dump.cs（update_all 会自动调用，也可单独执行）
+python scripts/dumpcs_fetch.py --work-dir work
 
 # 手动走一遍 ExcelDB 流程：解包 -> 改文本 -> 重打包 -> 校验
-python scripts/exceldb_tool.py unpack --db path/to/ExcelDB.db --out work/ExcelDB_unpacked --overwrite
+python scripts/exceldb_tool.py unpack --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+    --out work/ExcelDB_unpacked --overwrite
 python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked --report out/replace.md
-python scripts/exceldb_tool.py pack   --db path/to/ExcelDB.db --json-dir work/ExcelDB_unpacked --mode patch [--no-backup]
-python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --json-dir work/ExcelDB_unpacked
+python scripts/exceldb_tool.py pack   --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+    --json-dir work/ExcelDB_unpacked --mode patch [--no-backup]
+python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+    --json-dir work/ExcelDB_unpacked
 ```
+
+`update_all.py` 的其余参数（`--root`、`--work-dir`、`--out-dir`、`--manifest-dir`、
+`--dist-dir`、`--current`、`--baseline-manifest`、`--date`、`--no-verify`、
+`--table-bundle-id` 等）可用 `python scripts/update_all.py --help` 查看。
+`assets_update.py`、`table_update.py`、`release.py`、`common.py`、`cn_metadata.py`
+是供上述脚本调用的模块，没有独立命令行入口。
 
 ## 三、替换方法
 > [!TIP]

@@ -16,6 +16,19 @@ CLI 从 GitHub Release 下载（``BlueArchiveTools.<os>-<arch>.zip``，v1.2 约 
 默认固定用 **v1.2**（``DEFAULT_CLI_TAG``）：v2 起 MetaDump 只接受标准 IL2CPP metadata，
 国服 APK 里的 metadata 是 Ylda 加壳 + 自定义布局，v2 解析不了。可用环境变量
 ``BA_TOOLS_CLI_TAG`` 覆盖；实际下载的 tag 写入 ``<tools_dir>/cli.tag``，CI 缓存键按它区分。
+
+用法::
+
+    python scripts/dumpcs_fetch.py                  # 默认 work/ 目录，自动抓 metadata 并下载 CLI
+    python scripts/dumpcs_fetch.py --work-dir work
+    python scripts/dumpcs_fetch.py --source bili    # 改从 B 站接口解析 APK 地址
+    python scripts/dumpcs_fetch.py --metadata work/global-metadata.dat  # 复用已有 metadata
+    python scripts/dumpcs_fetch.py --cli work/tools/BlueArchiveTools.CLI  # 复用已有 CLI
+    python scripts/dumpcs_fetch.py --keep-raw       # 保留未裁剪的 dump_raw.cs
+
+输出 ``<work>/dump.cs``（裁剪版）、``<work>/dump.cs.stamp``（对应 metadata 的 sha256）、
+``<work>/tools/``（CLI 与 cli.tag）。``update_all.py`` / ``table_update.py`` 会自动调用
+``build()``，并可通过环境变量 ``BA_DUMPCS_CLI`` 指定本地 CLI。
 """
 
 from __future__ import annotations

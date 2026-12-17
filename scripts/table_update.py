@@ -7,7 +7,7 @@
        交给 exceldb_tool 当 schema（仓库里不再保存那份 49 MB 的 dump.cs）
     ① TableManifest → 官方 ExcelDB.db（官方 CDN，按 md5/size 校验）
     ② exceldb_tool.py unpack   → work/ExcelDB_unpacked/*Excel.json
-    ③ localize_replace         → 按 rule.txt 的规则改 JSON 文本
+    ③ localize_replace         → 按内置 ``RULES`` 的规则改 JSON 文本
     ④ exceldb_tool.py pack     → 把 JSON 写回官方库的副本（--mode patch，只改字符串）
     ⑤ exceldb_tool.py verify   → 回读校验，确认库内容与 JSON 一致
 

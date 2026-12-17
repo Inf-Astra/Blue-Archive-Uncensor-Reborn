@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: MIT
-"""按 rule.txt 执行 ``scripts/ExcelDB_unpacked/*.json`` 的文本替换（第二版：覆盖全部规则）。
+"""按内置的 ``RULES`` 规则，对 ``scripts/ExcelDB_unpacked/*.json`` 执行文本替换。
 
 设计要点
 --------
-* **数据驱动**：全部替换写在下方 ``RULES`` 表里。一条规则 = 表 + 字段 + 匹配方式
-  （literal / regex / exact / script）+ 可选 Key 白名单。
+* **数据驱动**：全部替换写在下方 ``RULES`` 表里（不再读取 rule.txt）。一条规则 =
+  表 + 字段 + 匹配方式（literal / regex / exact / script）+ 可选 Key 白名单。
 * **只改字符串**：写回前校验「每一个被改动的值都来自某条规则」「行数/顺序/字段集合未变」
   「序列化与原文件逐字节一致」，任一不满足就中止、不写文件。
 * **幂等**：学院名补全用负向先行断言（已是 `歌赫娜学院` 不会再变 `歌赫娜学院学院`）；
   其余规则是「原文 -> 新文」，重复执行第二次 0 命中。
 * **可审计**：``--dry-run`` 只比对；``--report`` 输出逐条前后对照。
 
-覆盖的 rule.txt 条目
---------------------
+覆盖的表（详见 ``--list-rules``）
+--------------------------------
 LocalizeExcel                 先生(3 Key)、桃信、桃桃朋友、地下市场、快速战斗、
                               等级(9 Key 规则形态 + 23 Key 超范围 + 1 处空格修正)、
                               评级(3 Key)、最小值/最大值(整值)、成员(整值 + 短语表)、
-                              必杀技能、学院名补全(12 Key)
+                              自动/菜单(整值)、必杀技能、学院名补全(12 Key)
 LocalizeEtcExcel              桃信、桃桃朋友、地下市场
 LocalizeSkillExcel            必杀技能
 CharacterDialogExcel / CharacterDialogEventExcel / CharacterDialogSubtitleExcel
                               桃信、桃桃朋友、先生(CharacterId 白名单)
 AcademyMessangerExcel         桃信、桃桃朋友、地下市场、先生(CharacterId 白名单)
-LocalizeCharProfileExcel      第N年 -> N年级
+LocalizeCharProfileExcel      第N年 -> N年级、桃信、地下市场、先生
 ScenarioScriptExcel           桃信(前面不能是「小」)、桃桃朋友、地下市场，
                               以及按发言人（아스나/카린/아카네/세이아）判断的 先生 -> 主人
 
@@ -33,9 +33,14 @@ ScenarioScriptExcel           桃信(前面不能是「小」)、桃桃朋友、
 命令行::
 
     python scripts/localize_replace.py --list-rules
-    python scripts/localize_replace.py --dry-run --report out/report.md
-    python scripts/localize_replace.py                      # 真正写回
-    python scripts/localize_replace.py --tables LocalizeExcel --rules L-SENSEI --dry-run
+    python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked --dry-run --report out/report.md
+    python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked   # 真正写回
+    python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked \
+        --tables LocalizeExcel --rules L-SENSEI --dry-run
+    python scripts/localize_replace.py --json-dir work/ExcelDB_unpacked --backup-dir work/backup
+
+``--json-dir`` 默认是 ``scripts/ExcelDB_unpacked``；流水线里传入解包目录
+``work/ExcelDB_unpacked``。``--force-format`` 在无法逐字节复现原排版时仍强制写回。
 
 在更新流水线里（``scripts/table_update.py``）::
 
@@ -733,7 +738,7 @@ def run_directory(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="按 rule.txt 执行 JSON 文本替换",
+        description="按内置 RULES 规则执行 JSON 文本替换",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )

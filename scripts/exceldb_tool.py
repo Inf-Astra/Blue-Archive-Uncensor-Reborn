@@ -37,19 +37,29 @@ JSON 是一个数组，每个元素是一条记录（字段顺序与 schema 一�
 ----
 仓库里不再内置 ``dump.cs``（49 MB 且随版本漂移）：用 ``scripts/dumpcs_fetch.py`` 从
 官方 APK 的 metadata 现做一份裁剪版（约 3.6 MB），再用 ``--dump-cs`` 指过来。
-``ExcelDB.db`` 不强制放在同目录，可用 ``--db`` 指定。
+``ExcelDB.db`` / ``dump.cs`` 的默认值是脚本同目录下的同名文件，本仓库通常不存在这两个
+文件，建议始终显式传入 ``--db`` / ``--dump-cs``。
 
     # 解包全部表到目录
-    python exceldb_tool.py unpack --db path/to/ExcelDB.db --out ExcelDB_unpacked
+    python scripts/exceldb_tool.py unpack --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+        --out work/ExcelDB_unpacked --overwrite
 
     # 只解包几张表
-    python exceldb_tool.py unpack --tables LocalizeExcel,ScenarioScriptExcel
+    python scripts/exceldb_tool.py unpack --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+        --tables LocalizeExcel,ScenarioScriptExcel
 
     # 把修改过的 JSON 写回已有的 ExcelDB.db（默认 patch：只改字符串字节）
-    python exceldb_tool.py pack --db path/to/ExcelDB.db --json-dir ExcelDB_unpacked
+    python scripts/exceldb_tool.py pack --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+        --json-dir work/ExcelDB_unpacked
 
     # 只检查 JSON 与数据库是否一致，不写库
-    python exceldb_tool.py verify --db path/to/ExcelDB.db --json-dir ExcelDB_unpacked
+    python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --dump-cs work/dump.cs \
+        --json-dir work/ExcelDB_unpacked
+
+其它选项：``--tables`` 限定表；``--max-rows N`` 每张表最多处理 N 行；unpack 的
+``--overwrite`` / ``--skip-errors``；pack 的 ``--mode patch|rebuild``、``--dry-run``、
+``--no-backup``、``--no-verify``、``--match key|rowid``、``--commit-every N``；
+verify 的 ``--match``。
 
 写入模式
 --------

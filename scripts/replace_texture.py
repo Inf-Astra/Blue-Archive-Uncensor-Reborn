@@ -11,9 +11,20 @@
 
 命令行::
 
-    python scripts/replace_texture.py --bundle a.bundle --replacement assets/replacement --output out/AssetBundles
+    # 单个 bundle：默认输出到 out/AssetBundles/<文件名>，可用 --output 指定
+    python scripts/replace_texture.py --bundle a.bundle --replacement assets/replacement
+    python scripts/replace_texture.py --bundle a.bundle --replacement assets/replacement \
+        --output out/AssetBundles/a.bundle
+
+    # 批量：处理目录内所有能按前缀匹配到贴图目录的 bundle
     python scripts/replace_texture.py --bundle-dir work/downloads/bundles \
         --replacement assets/replacement --output-dir out/AssetBundles
+
+    # 就地覆盖（单个 bundle 模式会先备份为 .bak）
+    python scripts/replace_texture.py --bundle a.bundle --in-place
+
+``--texture-dir`` 可在单个 bundle 模式下直接指定贴图目录；``--no-verify`` 跳过
+回读校验；``--require-same-size`` 在图片尺寸不一致时跳过该图。任一贴图失败时退出码为 1。
 """
 
 from __future__ import annotations
@@ -341,7 +352,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", help="单个 bundle 的输出文件")
     parser.add_argument("--output-dir", help="批量模式输出目录")
-    parser.add_argument("--in-place", action="store_true", help="就地覆盖 bundle（会保留 .bak 备份）")
+    parser.add_argument("--in-place", action="store_true", help="就地覆盖 bundle（--bundle 模式会保留 .bak 备份）")
     parser.add_argument("--no-verify", action="store_true", help="不重新加载校验输出文件")
     parser.add_argument("--require-same-size", action="store_true", help="贴图尺寸不一致时跳过")
     return parser

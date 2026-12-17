@@ -2,6 +2,7 @@
 """一键更新：版本比对 → AssetBundles → TableBundles → 清单回写 → 打包 → Release 说明。
 
 GitHub Action 直接调用本脚本；本地调试也可以直接运行（会写到 work/ out/ dist/）。
+版本未变化时直接退出（退出码 0）；可用 ``--force`` 强制继续。
 
 常用参数::
 
@@ -11,6 +12,11 @@ GitHub Action 直接调用本脚本；本地调试也可以直接运行（会写
     python scripts/update_all.py --all-diffs          # 下载所有差异 bundle（默认只下补丁相关的）
     python scripts/update_all.py --date 261015        # 固定 Release 名称中的日期
     python scripts/update_all.py --baseline-manifest work/old.json   # 手动指定旧官方清单
+
+其它参数：``--root`` / ``--work-dir`` / ``--out-dir`` / ``--manifest-dir`` /
+``--dist-dir`` / ``--current`` 覆盖默认路径；``--no-verify`` 跳过 bundle 输出校验；
+``--table-bundle-id`` 指定 TableBundles 补丁文件前缀；``--compression`` /
+``--level`` 控制 zip 压缩方式与级别。
 """
 
 from __future__ import annotations
