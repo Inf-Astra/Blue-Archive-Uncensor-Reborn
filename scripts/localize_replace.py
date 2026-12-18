@@ -315,6 +315,8 @@ RULES += [
          "逐段：地下市场 -> 黑市", fields=("ScriptKr",)),
     Rule("SC-SENSEI", "ScenarioScriptExcel", "script",
          "逐段：发言人含 아스나/카린/아카네/세이아 时 先生 -> 主人", fields=("ScriptKr",)),
+    Rule("SC-SENSEI-ARIS", "ScenarioScriptExcel", "script",
+         "逐段：发言人为 아리스 메이드 时 '先生！' -> '主人！'。针对爱丽丝（女仆）的特殊处理", fields=("ScriptKr",)),
 ]
 
 SCRIPT_SPEAKERS = ("아스나", "카린", "아카네", "세이아")
@@ -478,6 +480,11 @@ def apply_script_rules(rows: Sequence[dict], enabled: Set[str]) -> List[Change]:
                 candidate = new_body.replace("先生", "主人")
                 if candidate != new_body:
                     hit.add("SC-SENSEI")
+                    new_body = candidate
+            if "SC-SENSEI-ARIS" in enabled and speaker == "아리스 메이드":
+                candidate = new_body.replace("先生！", "主人！")
+                if candidate != new_body:
+                    hit.add("SC-SENSEI-ARIS")
                     new_body = candidate
             rebuilt.append(seg if new_body == body else head + new_body)
         if hit:
