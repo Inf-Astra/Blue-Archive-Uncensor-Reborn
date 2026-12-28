@@ -1,4 +1,5 @@
 name: Update Resources
+run-name: Update Resources (${{ inputs.channel || 'release' }})
 
 # 定时检查国服资源版本；有变化就重新生成补丁包并发布 Release。
 on:
@@ -6,6 +7,13 @@ on:
    # - cron: "0 */3 * * *"
   workflow_dispatch:
     inputs:
+      channel:
+        description: "运行类型（dev 只产出 artifact，不发布 Release、不更新仓库版本清单）"
+        type: choice
+        options:
+          - dev
+          - release
+        default: dev
       force:
         description: "忽略版本比对，强制执行"
         type: boolean
@@ -24,7 +32,7 @@ on:
         default: "v1.2"
 
 concurrency:
-  group: update-resources
+  group: update-resources-${{ inputs.channel || 'release' }}
   cancel-in-progress: false
 
 permissions:
@@ -104,6 +112,14 @@ jobs:
         run: |
           set -euo pipefail
           args=()
+          if [ "${{ inputs.channel }}" = "dev" ]; then
+            # dev：版本号和清单只写进 work/dev-state/，仓库里的 current.txt 与 manifest/ 保持不变
+            rm -rf work/dev-state
+            mkdir -p work/dev-state
+            cp current.txt work/dev-state/current.txt
+            cp -r manifest work/dev-state/manifest
+            args+=(--current work/dev-state/current.txt --manifest-dir work/dev-state/manifest)
+          fi
           if [ "${{ inputs.force }}" = "true" ]; then args+=(--force); fi
           if [ "${{ inputs.skip_table }}" = "true" ]; then args+=(--skip-table); fi
           if [ "${{ inputs.all_diffs }}" = "true" ]; then args+=(--all-diffs); fi
@@ -112,7 +128,7 @@ jobs:
       # 先发布 Release 再提交版本号：
       # 万一提交/推送失败，下次运行仍会重新构建并覆盖同名附件，不会漏掉发布。
       - name: Create or update release
-        if: steps.update.outputs.has_package == 'true'
+        if: steps.update.outputs.has_package == 'true' && inputs.channel != 'dev'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.update.outputs.release_tag }}
@@ -151,7 +167,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit version & manifests
-        if: steps.update.outputs.changed == 'true'
+        if: steps.update.outputs.changed == 'true' && inputs.channel != 'dev'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -164,8 +180,21 @@ jobs:
           git commit -m "chore: update resources to ${{ steps.update.outputs.resource_version }} / ${{ steps.update.outputs.table_version }}"
           git push
 
+      - name: Upload dev artifact
+        if: always() && inputs.channel == 'dev'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-package-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/*.zip
+            dist/release-notes.md
+            work/report/*
+            work/dev-state/**
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload release notes
-        if: always()
+        if: always() && inputs.channel != 'dev'
         uses: actions/upload-artifact@v4
         with:
           name: release-notes
