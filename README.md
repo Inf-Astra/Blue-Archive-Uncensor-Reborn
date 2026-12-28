@@ -21,7 +21,7 @@
 
 **TableBundles:**
 
-本项目中修改的资产仅有 `ExcelDB.db`。
+本项目中修改的此类资源仅有 `ExcelDB.db`。
 
 - 各类剧情、对话文本（`ScenarioScriptExcel`、`CharacterDialog*Excel`）
 - 各类 UI 文本（桃信 -> MomoTalk、等级 -> Lv.、成员 -> 学员、学院名补全等，
@@ -122,10 +122,9 @@ python scripts/exceldb_tool.py verify --db path/to/ExcelDB.db --dump-cs work/dum
 * **“蔚蓝档案”** 是 **上海星啸网络科技有限公司** 的注册商标，版权所有。
 * 本项目为社区爱好者作品，与 NEXON、NEXON GAMES、上海星啸网络科技有限公司均无关。
 
-## 五、引用
+## 五、引用与致谢
 
-本项目的实现建立在下述开源项目/工具与格式规范之上。**本仓库不包含、也不随 Release 分发任何第三方源码或二进制**；
-其中以 AGPL-3.0 发布的工具，仅在运行期由工作流以独立进程调用（详见 5.2 合规说明）。
+本项目的实现建立在下述开源项目/工具与格式规范之上。感谢作者的开源贡献。
 
 | 项目 | 作者 | 协议 | 本项目如何使用 |
 | --- | --- | --- | --- |
