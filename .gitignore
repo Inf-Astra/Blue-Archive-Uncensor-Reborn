@@ -2,8 +2,7 @@
 /work/
 /out/
 /dist/
-/ExcelDB_*.db
-/ExcelDB_patched.db
+/ExcelDB*.db
 
 # Python
 __pycache__/

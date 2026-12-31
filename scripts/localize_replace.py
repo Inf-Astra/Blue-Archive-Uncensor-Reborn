@@ -311,6 +311,8 @@ RULES += [
          "逐段：桃信 -> MomoTalk（前面不能是「小」）", fields=("ScriptKr",)),
     Rule("SC-MOMOF", "ScenarioScriptExcel", "script",
          "逐段：桃桃朋友 -> MomoFriends", fields=("ScriptKr",)),
+    Rule("SC-MOMOF-SPECIAL", "ScenarioScriptExcel", "script",
+         "逐段：桃桃……朋友 -> Momo……Friends", fields=("ScriptKr",)),
     Rule("SC-MARKET", "ScenarioScriptExcel", "script",
          "逐段：地下市场 -> 黑市", fields=("ScriptKr",)),
     Rule("SC-SENSEI", "ScenarioScriptExcel", "script",
@@ -470,6 +472,11 @@ def apply_script_rules(rows: Sequence[dict], enabled: Set[str]) -> List[Change]:
                 candidate = new_body.replace("桃桃朋友", "MomoFriends")
                 if candidate != new_body:
                     hit.add("SC-MOMOF")
+                    new_body = candidate
+            if "SC-MOMOF-SPECIAL" in enabled:
+                candidate = new_body.replace("桃桃……朋友", "Momo……Friends")
+                if candidate != new_body:
+                    hit.add("SC-MOMOF-SPECIAL")
                     new_body = candidate
             if "SC-MARKET" in enabled:
                 candidate = new_body.replace("地下市场", "黑市")
